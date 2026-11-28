@@ -2,13 +2,13 @@ import { createBrain } from "./brain.js";
 
 const activities = [
   { id: "hub", color: "#b9b2ff", title: "Hub", status: "En cours", point: [-1.03,.69,.811], position: "top-left",
-    summary: "Vue mobile du calendrier", update: "Affichage mobile corrigé", task: "Vérifier les filtres du planning", period: "Aujourd’hui" },
+    summary: "Vue mobile du calendrier", update: "Affichage mobile corrigé", task: "Vérifier les filtres du planning" },
   { id: "rentree", color: "#9cdaff", title: "Rentrée du 6 janvier", status: "À préparer", point: [.85,.77,.982], position: "top-right",
-    summary: "Préparation de la rentrée des formateurs", update: "Le suivi des actions est prêt", task: "Préparer la réunion COM", period: "À venir" },
+    summary: "Préparation de la rentrée des formateurs", update: "Le suivi des actions est prêt", task: "Préparer la réunion COM" },
   { id: "alten", color: "#e4bfff", title: "POC Alten", status: "En cours", point: [-.95,-.33,.845], position: "bottom-left",
-    summary: "Six consultants retenus", update: "Contraintes de trajet recensées", task: "Confirmer les affectations", period: "Aujourd’hui" },
+    summary: "Six consultants retenus", update: "Contraintes de trajet recensées", task: "Confirmer les affectations" },
   { id: "amo", color: "#a0e3df", title: "AMO", status: "En cours", point: [.84,-.49,.997], position: "bottom-right",
-    summary: "Suivi des prochaines formations", update: "Programme en préparation", task: "Relire le programme", period: "À venir" },
+    summary: "Suivi des prochaines formations", update: "Programme en préparation", task: "Relire le programme" },
 ];
 
 const map = document.querySelector(".map");
@@ -227,25 +227,112 @@ if (renderer) {
 
 const taskView = document.querySelector(".task-view");
 const groups = document.querySelector(".task-groups");
-for (const period of ["Aujourd’hui", "À venir"]) {
-  const group = document.createElement("section");
-  const name = document.createElement("h2");
-  const list = document.createElement("ul");
-  group.className = "task-group";
-  name.textContent = period;
-  for (const activity of activities.filter(activity => activity.period === period)) {
-    const row = document.createElement("li");
-    const task = document.createElement("span");
-    const label = document.createElement("span");
-    task.textContent = activity.task;
-    label.textContent = activity.title;
-    label.className = "task-project";
-    row.append(task, label);
-    list.append(row);
-  }
-  group.append(name, list);
-  groups.append(group);
+const accessForm = document.querySelector(".task-access");
+const accessInput = accessForm.elements.access;
+const taskMessage = document.querySelector("#task-message");
+const refreshTasks = document.querySelector(".task-refresh");
+const taskDate = new Intl.DateTimeFormat("fr-FR", {
+  timeZone: "Europe/Paris", day: "numeric", month: "short", year: "numeric",
+});
+const taskDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" });
+let accessKey = sessionStorage.getItem("zeno-task-access") || "";
+let loadingTasks = false;
+
+function dueDay(value) {
+  return value?.includes("T") ? taskDay.format(new Date(value)) : value;
 }
+
+function renderTasks(tasks) {
+  const today = taskDay.format(new Date());
+  const buckets = new Map([
+    ["Échéance passée", []],
+    ["Aujourd’hui", []],
+    ["À venir", []],
+    ["Sans échéance", []],
+  ]);
+
+  tasks.sort((a, b) => (a.due || "").localeCompare(b.due || "") || a.title.localeCompare(b.title, "fr"));
+  for (const task of tasks) {
+    const day = dueDay(task.due);
+    const period = !day ? "Sans échéance" : day < today ? "Échéance passée" : day === today ? "Aujourd’hui" : "À venir";
+    buckets.get(period).push(task);
+  }
+
+  for (const [period, entries] of buckets) {
+    if (!entries.length) continue;
+    const group = document.createElement("section");
+    const name = document.createElement("h2");
+    const list = document.createElement("ul");
+    group.className = "task-group";
+    name.textContent = period;
+    for (const task of entries) {
+      const row = document.createElement("li");
+      const title = document.createElement("span");
+      const meta = document.createElement("span");
+      title.textContent = task.title;
+      meta.className = "task-meta";
+      const date = task.due && taskDate.format(new Date(task.due));
+      meta.textContent = [task.project, task.status, date].filter(Boolean).join(" · ");
+      row.append(title, meta);
+      list.append(row);
+    }
+    group.append(name, list);
+    groups.append(group);
+  }
+}
+
+async function loadTasks() {
+  if (loadingTasks) return;
+  groups.replaceChildren();
+  taskMessage.hidden = false;
+  if (!accessKey) {
+    accessForm.hidden = false;
+    refreshTasks.hidden = true;
+    taskMessage.textContent = "Saisis ton code pour accéder aux tâches.";
+    return;
+  }
+
+  loadingTasks = true;
+  accessForm.hidden = true;
+  refreshTasks.disabled = true;
+  taskMessage.textContent = "Lecture des tâches Notion…";
+  try {
+    const response = await fetch("./api/tasks", {
+      headers: { Authorization: "Bearer " + accessKey },
+      cache: "no-store",
+    });
+    if (response.status === 401) {
+      accessKey = "";
+      sessionStorage.removeItem("zeno-task-access");
+      accessForm.hidden = false;
+      refreshTasks.hidden = true;
+      taskMessage.textContent = "Code d’accès incorrect.";
+      accessInput.focus();
+      return;
+    }
+    if (!response.ok) throw new Error();
+    const { tasks } = await response.json();
+    sessionStorage.setItem("zeno-task-access", accessKey);
+    taskMessage.hidden = Boolean(tasks.length);
+    taskMessage.textContent = tasks.length ? "" : "Aucune tâche dans la base Notion.";
+    renderTasks(tasks);
+    refreshTasks.hidden = false;
+  } catch {
+    refreshTasks.hidden = false;
+    taskMessage.textContent = "Les tâches Notion sont indisponibles pour le moment.";
+  } finally {
+    loadingTasks = false;
+    refreshTasks.disabled = false;
+  }
+}
+
+accessForm.addEventListener("submit", event => {
+  event.preventDefault();
+  accessKey = accessInput.value.trim();
+  accessInput.value = "";
+  loadTasks();
+});
+refreshTasks.addEventListener("click", loadTasks);
 
 const tabs = document.querySelectorAll("[data-view]");
 for (const tab of tabs) {
@@ -256,6 +343,7 @@ for (const tab of tabs) {
     for (const other of tabs) other.removeAttribute("aria-current");
     tab.setAttribute("aria-current", "page");
     if (isMap) refresh();
+    else loadTasks();
   });
 }
 new ResizeObserver(refresh).observe(stage);

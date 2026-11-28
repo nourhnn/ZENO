@@ -10,7 +10,13 @@ python3 -m http.server 8000
 
 Ouvrir http://localhost:8000. Aucun paquet à installer. La scène utilise WebGL, avec une image de secours si WebGL est indisponible.
 
-Les activités et les tâches sont des exemples en lecture seule, définis dans `app.js`. Les liens Notion sont affichés uniquement lorsqu’une URL source est renseignée. Ce prototype ne se connecte pas à Notion.
+Les fiches de la Carte utilisent les données définies dans `app.js`.
+
+## Tâches Notion
+
+Sur Vercel, l’onglet **À faire** lit la base Notion **Tâches ZENO**. La fonction `api/tasks.mjs` renvoie les champs des tâches affichés dans la vue **Toutes les tâches**. La liste est actualisée à l’ouverture de l’onglet et via **Actualiser**.
+
+Configurer `NOTION_TOKEN` côté serveur et donner à son intégration l’accès en lecture à la base. Configurer aussi `ZENO_ACCESS_KEY` avec une valeur aléatoire distincte. Saisir cette valeur dans l’onglet **À faire**. Avec le serveur statique local, la Carte fonctionne et la fonction Vercel est indisponible.
 
 
 ## Modèle 3D
