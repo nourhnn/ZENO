@@ -122,6 +122,33 @@ async function loadNormalTexture(gl) {
   return texture;
 }
 
+function isOccluded({ data, indices }, [px, py, pz], yaw, pitch) {
+  const radius = 4.5;
+  const ox = -radius * Math.cos(pitch) * Math.sin(yaw);
+  const oy = radius * Math.sin(pitch);
+  const oz = radius * Math.cos(pitch) * Math.cos(yaw);
+  const dx = px - ox, dy = py - oy, dz = pz - oz;
+  const limit = 1 - .035 / Math.hypot(dx, dy, dz);
+
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i] * 8, b = indices[i + 1] * 8, c = indices[i + 2] * 8;
+    const ex = data[b] - data[a], ey = data[b + 1] - data[a + 1], ez = data[b + 2] - data[a + 2];
+    const fx = data[c] - data[a], fy = data[c + 1] - data[a + 1], fz = data[c + 2] - data[a + 2];
+    const hx = dy * fz - dz * fy, hy = dz * fx - dx * fz, hz = dx * fy - dy * fx;
+    const det = ex * hx + ey * hy + ez * hz;
+    if (Math.abs(det) < 1e-8) continue;
+    const sx = ox - data[a], sy = oy - data[a + 1], sz = oz - data[a + 2];
+    const u = (sx * hx + sy * hy + sz * hz) / det;
+    if (u < 0 || u > 1) continue;
+    const qx = sy * ez - sz * ey, qy = sz * ex - sx * ez, qz = sx * ey - sy * ex;
+    const v = (dx * qx + dy * qy + dz * qz) / det;
+    if (v < 0 || u + v > 1) continue;
+    const t = (fx * qx + fy * qy + fz * qz) / det;
+    if (t > 0 && t < limit) return true;
+  }
+  return false;
+}
+
 export async function createBrain(canvas) {
   const gl = canvas.getContext("webgl", { alpha: true, antialias: true });
   if (!gl) return null;
@@ -152,7 +179,7 @@ export async function createBrain(canvas) {
   }
   gl.enable(gl.DEPTH_TEST);
   gl.clearColor(0,0,0,0);
-  return (width, height, scale, yaw, pitch, activity, selected) => {
+  const render = (width, height, scale, yaw, pitch, activity, selected) => {
     const ratio = Math.min(window.devicePixelRatio || 1, 1.75);
     const w = Math.max(1, Math.round(width * ratio));
     const h = Math.max(1, Math.round(height * ratio));
@@ -177,5 +204,9 @@ export async function createBrain(canvas) {
     }
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elements);
     gl.drawElements(gl.TRIANGLES, mesh.indices.length, gl.UNSIGNED_SHORT, 0);
+  };
+  return {
+    render,
+    isVisible(point, yaw, pitch) { return !isOccluded(mesh, point, yaw, pitch); },
   };
 }

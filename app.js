@@ -1,13 +1,13 @@
 import { createBrain } from "./brain.js";
 
 const activities = [
-  { id: "hub", title: "Hub", status: "En cours", point: [-1.03,.69,.811], position: "top-left",
+  { id: "hub", color: "#b9b2ff", title: "Hub", status: "En cours", point: [-1.03,.69,.811], position: "top-left",
     summary: "Vue mobile du calendrier", update: "Affichage mobile corrigé", task: "Vérifier les filtres du planning", period: "Aujourd’hui" },
-  { id: "rentree", title: "Rentrée du 6 janvier", status: "À préparer", point: [.85,.77,.982], position: "top-right",
+  { id: "rentree", color: "#9cdaff", title: "Rentrée du 6 janvier", status: "À préparer", point: [.85,.77,.982], position: "top-right",
     summary: "Préparation de la rentrée des formateurs", update: "Le suivi des actions est prêt", task: "Préparer la réunion COM", period: "À venir" },
-  { id: "alten", title: "POC Alten", status: "En cours", point: [-.95,-.33,.845], position: "bottom-left",
+  { id: "alten", color: "#e4bfff", title: "POC Alten", status: "En cours", point: [-.95,-.33,.845], position: "bottom-left",
     summary: "Six consultants retenus", update: "Contraintes de trajet recensées", task: "Confirmer les affectations", period: "Aujourd’hui" },
-  { id: "amo", title: "AMO", status: "En cours", point: [.84,-.49,.997], position: "bottom-right",
+  { id: "amo", color: "#a0e3df", title: "AMO", status: "En cours", point: [.84,-.49,.997], position: "bottom-right",
     summary: "Suivi des prochaines formations", update: "Programme en préparation", task: "Relire le programme", period: "À venir" },
 ];
 
@@ -15,6 +15,7 @@ const map = document.querySelector(".map");
 const stage = document.querySelector(".stage");
 const canvas = document.querySelector("#brain");
 const anchors = document.querySelector(".anchors");
+const connections = document.querySelector(".connections");
 const detail = document.querySelector(".detail");
 const heading = document.querySelector("#activity-name");
 const reset = document.querySelector(".reset");
@@ -29,6 +30,7 @@ const home = { yaw: -.17, pitch: -.05 };
 const camera = { ...home };
 const target = { ...home };
 let request = 0;
+let anchorScale;
 let grab;
 
 const points = activities.map(activity => {
@@ -36,14 +38,57 @@ const points = activities.map(activity => {
   button.type = "button";
   button.className = "anchor anchor--" + activity.position;
   button.textContent = activity.title;
+  button.style.setProperty("--activity-color", activity.color);
   button.setAttribute("aria-controls", "activity-detail");
   button.setAttribute("aria-expanded", "false");
   button.addEventListener("click", () => select(activity, button));
   anchors.append(button);
-  return { activity, button };
+  const namespace = "http://www.w3.org/2000/svg";
+  const group = document.createElementNS(namespace, "g");
+  const line = document.createElementNS(namespace, "line");
+  const dot = document.createElementNS(namespace, "circle");
+  group.style.color = activity.color;
+  dot.setAttribute("r", "4.5");
+  group.append(line, dot);
+  connections.append(group);
+  return { activity, button, group, line, dot };
 });
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+function project([x, y, z], width, height, scale) {
+  const { yaw, pitch } = camera;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const rotatedX = cy * x + sy * z;
+  const sideDepth = -sy * x + cy * z;
+  const rotatedY = cp * y - sp * sideDepth;
+  const depth = 4.5 - (sp * y + cp * sideDepth);
+  return [width / 2 + rotatedX * scale * 4.5 / depth, height / 2 - rotatedY * scale * 4.5 / depth];
+}
+
+function linkActivities(width, height, scale, moving) {
+  connections.classList.toggle("is-moving", moving || !renderer);
+  if (moving || !renderer) return;
+
+  for (const { activity, button, group, line, dot } of points) {
+    const [x, y] = project(activity.point, width, height, scale);
+    const visible = renderer.isVisible(activity.point, camera.yaw, camera.pitch);
+    group.style.display = visible ? "" : "none";
+    if (!visible) continue;
+
+    const labelX = button.offsetLeft, labelY = button.offsetTop;
+    const sameSide = Math.sign(labelX - width / 2) === Math.sign(x - width / 2);
+    const near = Math.hypot(x - labelX, y - labelY) <= Math.max(125, scale * 1.38);
+    line.style.display = sameSide && near ? "" : "none";
+    group.classList.toggle("active", activity === selected);
+    line.setAttribute("x1", labelX);
+    line.setAttribute("y1", labelY);
+    line.setAttribute("x2", x);
+    line.setAttribute("y2", y);
+    dot.setAttribute("cx", x);
+    dot.setAttribute("cy", y);
+  }
+}
 
 function draw() {
   request = 0;
@@ -56,8 +101,14 @@ function draw() {
   if (!width || !height) return;
   const compact = width <= 720;
   const scale = Math.min(width * (compact ? .196 : .164), height * .252, 170);
-  renderer?.(width, height, scale, camera.yaw, camera.pitch, selected?.point ?? [0,0,0], Boolean(selected));
-  if (Math.abs(yawDelta) + Math.abs(pitchDelta) > .001 && !motion.matches) refresh();
+  if (anchorScale !== scale) {
+    anchors.style.setProperty("--map-scale", scale + "px");
+    anchorScale = scale;
+  }
+  const moving = !motion.matches && Math.abs(yawDelta) + Math.abs(pitchDelta) > .003;
+  renderer?.render(width, height, scale, camera.yaw, camera.pitch, selected?.point ?? [0,0,0], Boolean(selected));
+  linkActivities(width, height, scale, Boolean(grab) || moving);
+  if (moving) refresh();
 }
 
 function refresh() {
@@ -116,6 +167,7 @@ if (renderer) {
     if (e.button !== 0 || grab) return;
     canvas.setPointerCapture(e.pointerId);
     grab = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    refresh();
   });
   canvas.addEventListener("pointermove", e => {
     if (grab?.id !== e.pointerId) return;
@@ -126,7 +178,11 @@ if (renderer) {
     refresh();
   });
   for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
-    canvas.addEventListener(event, e => { if (grab?.id === e.pointerId) grab = null; });
+    canvas.addEventListener(event, e => {
+      if (grab?.id !== e.pointerId) return;
+      grab = null;
+      refresh();
+    });
   }
   canvas.addEventListener("webglcontextlost", () => {
     renderer = null;
