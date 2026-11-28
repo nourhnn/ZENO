@@ -65,14 +65,17 @@
       </aside>
     </section>
     <section class="task-view" aria-labelledby="task-title" hidden>
-      <h1 id="task-title">À faire</h1>
+      <div class="task-toolbar">
+        <h1 id="task-title">À faire</h1>
+        <button type="button" class="task-refresh" hidden>Actualiser</button>
+      </div>
       <p class="task-message" role="status" hidden></p>
       <form class="task-access" hidden>
         <label for="task-access-code">Code d’accès</label>
         <input id="task-access-code" name="access" type="password" autocomplete="current-password" required>
         <button type="submit">Ouvrir les tâches</button>
       </form>
-      <button type="button" class="task-refresh" hidden>Actualiser</button>
+      <div class="task-filters" role="group" aria-label="Filtrer par projet" hidden></div>
       <div class="task-groups task-list"></div>
     </section>
   </main>

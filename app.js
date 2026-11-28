@@ -227,17 +227,60 @@ const taskDate = new Intl.DateTimeFormat("fr-FR", {
 const taskDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" });
 let accessKey = sessionStorage.getItem("zeno-task-access") || "";
 const taskState = { loading: false, entries: [], message: "" };
+const taskFilters = document.querySelector(".task-filters");
+let projectFilter = "";
+
+for (const [label, color] of [["Tous les projets"], ...activities.map(({title, color}) => [title, color])]) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  button.dataset.project = color ? label : "";
+  if (color) button.style.setProperty("--project-color", color);
+  button.setAttribute("aria-pressed", String(!color));
+  button.addEventListener("click", () => {
+    projectFilter = button.dataset.project;
+    for (const filter of taskFilters.children) {
+      filter.setAttribute("aria-pressed", String(filter === button));
+    }
+    renderTaskPanels();
+  });
+  taskFilters.append(button);
+}
 
 function makeTaskRow(task, includeProject) {
   const row = document.createElement("li");
+  row.className = "task-card";
+  const activity = activities.find(({title}) => title === task.project);
+  if (activity) row.style.setProperty("--project-color", activity.color);
+
   const title = document.createElement("span");
-  const meta = document.createElement("span");
+  title.className = "task-card-title";
   title.textContent = task.title;
+  const meta = document.createElement("span");
   meta.className = "task-meta";
-  const date = task.due && taskDate.format(new Date(task.due));
-  meta.textContent = [includeProject && task.project, task.status, date].filter(Boolean).join(" · ");
+
+  if (includeProject && task.project) {
+    const project = document.createElement("span");
+    project.className = "task-project";
+    project.textContent = task.project;
+    meta.append(project);
+  }
+  if (task.status) {
+    const status = document.createElement("span");
+    status.className = "task-status";
+    status.dataset.status = task.status;
+    status.textContent = task.status;
+    meta.append(status);
+  }
+  if (task.due) {
+    const date = document.createElement("time");
+    date.className = "task-due";
+    date.dateTime = task.due;
+    date.textContent = taskDate.format(new Date(task.due));
+    meta.append(date);
+  }
   row.append(title);
-  if (meta.textContent) row.append(meta);
+  if (meta.childElementCount) row.append(meta);
   return row;
 }
 
@@ -248,36 +291,48 @@ function dueDay(value) {
 function renderTasks(tasks, container) {
   const today = taskDay.format(new Date());
   const buckets = new Map([
-    ["Échéance passée", []],
-    ["Aujourd’hui", []],
-    ["À venir", []],
-    ["Sans échéance", []],
+    ["late", { title: "En retard", entries: [] }],
+    ["today", { title: "Aujourd’hui", entries: [] }],
+    ["upcoming", { title: "À venir", entries: [] }],
+    ["undated", { title: "Sans échéance", entries: [] }],
+    ["done", { title: "Terminées", entries: [] }],
   ]);
 
   for (const task of tasks) {
     const day = dueDay(task.due);
-    const period = !day ? "Sans échéance" : day < today ? "Échéance passée" : day === today ? "Aujourd’hui" : "À venir";
-    buckets.get(period).push(task);
+    let period = "undated";
+    if (task.status === "Terminé") period = "done";
+    else if (day) period = day < today ? "late" : day === today ? "today" : "upcoming";
+    buckets.get(period).entries.push(task);
   }
 
-  for (const [period, entries] of buckets) {
+  for (const [period, { title, entries }] of buckets) {
     if (!entries.length) continue;
     const group = document.createElement("section");
-    const name = document.createElement("h2");
-    const list = document.createElement("ul");
     group.className = "task-group";
-    name.textContent = period;
+    group.dataset.period = period;
+    const heading = document.createElement("h2");
+    const count = document.createElement("span");
+    count.className = "task-count";
+    heading.textContent = title;
+    count.textContent = entries.length;
+    heading.append(count);
+    const list = document.createElement("ul");
     for (const task of entries) list.append(makeTaskRow(task, true));
-    group.append(name, list);
+    group.append(heading, list);
     container.append(group);
   }
 }
 
 function renderTaskPanels() {
+  taskFilters.hidden = !taskState.entries.length;
   for (const { project, form, message, refresh, list } of taskPanels) {
     const entries = project ? taskState.entries.filter(task =>
-      task.project === selected?.title && task.status !== "Terminé") : taskState.entries;
-    const empty = project ? "Aucune tâche ouverte pour ce projet." : "Aucune tâche dans la base Notion.";
+      task.project === selected?.title && task.status !== "Terminé")
+      : taskState.entries.filter(task => !projectFilter || task.project === projectFilter);
+    const empty = project || projectFilter
+      ? "Aucune tâche pour ce projet."
+      : "Aucune tâche dans la base Notion.";
     form.hidden = Boolean(accessKey);
     refresh.hidden = !accessKey || taskState.loading;
     message.textContent = taskState.message || (!accessKey ? "Saisis ton code pour accéder aux tâches." : entries.length ? "" : empty);
