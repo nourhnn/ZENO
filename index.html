@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1020">
+  <title>ZENO · Carte des activités</title>
+  <link rel="icon" href="./assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="header">
+    <a class="brand" href="./" aria-label="ZENO, accueil"><img src="./assets/zeno.png" alt="ZENO" width="300" height="102"></a>
+    <nav class="navigation" aria-label="Navigation principale">
+      <button type="button" data-view="map" aria-current="page"><span aria-hidden="true">◇</span> Carte</button>
+      <button type="button" data-view="tasks"><span aria-hidden="true">☷</span> À faire</button>
+    </nav>
+  </header>
+  <main>
+    <section class="map" aria-label="Carte des activités">
+      <div class="stage" id="stage">
+        <img class="brain-fallback" src="./assets/brain.png" alt="" width="390" height="390">
+        <canvas id="brain" aria-hidden="true"></canvas>
+        <svg class="leaders" aria-hidden="true"></svg>
+        <div class="anchors"></div>
+        <button class="reset" type="button" aria-label="Réinitialiser la rotation" title="Réinitialiser la rotation">↺</button>
+      </div>
+      <aside class="detail" id="activity-detail" aria-labelledby="activity-name" hidden>
+        <div class="detail-head">
+          <div><h1 id="activity-name" tabindex="-1"></h1><span class="status" id="activity-status"></span></div>
+          <button class="close" type="button" aria-label="Fermer la fiche">×</button>
+        </div>
+        <div class="detail-sections"></div>
+        <a class="source" target="_blank" rel="noopener noreferrer" hidden>Ouvrir dans Notion <span aria-hidden="true">↗</span></a>
+      </aside>
+    </section>
+    <section class="task-view" aria-labelledby="task-title" hidden>
+      <h1 id="task-title">À faire</h1>
+      <div class="task-groups"></div>
+    </section>
+  </main>
+</body>
+</html>
