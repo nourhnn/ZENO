@@ -2,13 +2,13 @@ import { createBrain } from "./brain.js";
 
 const activities = [
   { id: "hub", color: "#b9b2ff", title: "Hub", status: "En cours", point: [-1.03,.69,.811], position: "top-left",
-    summary: "Vue mobile du calendrier", update: "Affichage mobile corrigé", task: "Vérifier les filtres du planning" },
+    summary: "Vue mobile du calendrier", update: "Affichage mobile corrigé", view: "426ffc6063bc80e1acd3000cee87fcd0" },
   { id: "rentree", color: "#9cdaff", title: "Rentrée du 6 janvier", status: "À préparer", point: [.85,.77,.982], position: "top-right",
-    summary: "Préparation de la rentrée des formateurs", update: "Le suivi des actions est prêt", task: "Préparer la réunion COM" },
+    summary: "Préparation de la rentrée des formateurs", update: "Le suivi des actions est prêt", view: "426ffc6063bc802cbf00000cdd624b98" },
   { id: "alten", color: "#e4bfff", title: "POC Alten", status: "En cours", point: [-.95,-.33,.845], position: "bottom-left",
-    summary: "Six consultants retenus", update: "Contraintes de trajet recensées", task: "Confirmer les affectations" },
+    summary: "Six consultants retenus", update: "Contraintes de trajet recensées", view: "426ffc6063bc80d69240000c6e775359" },
   { id: "amo", color: "#a0e3df", title: "AMO", status: "En cours", point: [.84,-.49,.997], position: "bottom-right",
-    summary: "Suivi des prochaines formations", update: "Programme en préparation", task: "Relire le programme" },
+    summary: "Suivi des prochaines formations", update: "Programme en préparation", view: "426ffc6063bc80959a08000c4b1cd712" },
 ];
 
 const map = document.querySelector(".map");
@@ -151,9 +151,9 @@ function select(activity, trigger) {
   for (const point of points) point.button.setAttribute("aria-expanded", String(point.activity === activity));
   heading.textContent = activity.title;
   document.querySelector("#activity-status").textContent = activity.status;
-  const body = document.querySelector(".detail-sections");
+  const body = document.querySelector(".detail-context");
   body.replaceChildren();
-  for (const [title, text] of [["Où j’en suis", activity.summary], ["Ce qui a bougé", activity.update], ["Ce qui reste à faire", activity.task]]) {
+  for (const [title, text] of [["Où j’en suis", activity.summary], ["Ce qui a bougé", activity.update]]) {
     const section = document.createElement("section");
     const h2 = document.createElement("h2");
     const p = document.createElement("p");
@@ -163,9 +163,7 @@ function select(activity, trigger) {
     body.append(section);
   }
   const link = document.querySelector(".source");
-  link.hidden = !activity.url;
-  link.removeAttribute("href");
-  if (activity.url) link.href = activity.url;
+  link.href = "https://app.notion.com/p/426ffc6063bc8042b565ff517772952f?v=" + activity.view;
   detail.hidden = false;
   map.classList.add("has-selection");
   if (renderer) {
@@ -175,6 +173,7 @@ function select(activity, trigger) {
     target.pitch = clamp(y * .17, -.18, .18);
   }
   heading.focus({ preventScroll: true });
+  loadTasks();
   refresh();
 }
 
@@ -226,23 +225,39 @@ if (renderer) {
 }
 
 const taskView = document.querySelector(".task-view");
-const groups = document.querySelector(".task-groups");
-const accessForm = document.querySelector(".task-access");
-const accessInput = accessForm.elements.access;
-const taskMessage = document.querySelector("#task-message");
-const refreshTasks = document.querySelector(".task-refresh");
+const projectTasks = document.querySelector(".project-tasks");
+const taskPanels = [taskView, projectTasks].map(element => ({
+  project: element === projectTasks,
+  form: element.querySelector(".task-access"),
+  message: element.querySelector(".task-message"),
+  refresh: element.querySelector(".task-refresh"),
+  list: element.querySelector(".task-list"),
+}));
 const taskDate = new Intl.DateTimeFormat("fr-FR", {
   timeZone: "Europe/Paris", day: "numeric", month: "short", year: "numeric",
 });
 const taskDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" });
 let accessKey = sessionStorage.getItem("zeno-task-access") || "";
-let loadingTasks = false;
+const taskState = { loading: false, entries: [], message: "" };
+
+function makeTaskRow(task, includeProject) {
+  const row = document.createElement("li");
+  const title = document.createElement("span");
+  const meta = document.createElement("span");
+  title.textContent = task.title;
+  meta.className = "task-meta";
+  const date = task.due && taskDate.format(new Date(task.due));
+  meta.textContent = [includeProject && task.project, task.status, date].filter(Boolean).join(" · ");
+  row.append(title);
+  if (meta.textContent) row.append(meta);
+  return row;
+}
 
 function dueDay(value) {
   return value?.includes("T") ? taskDay.format(new Date(value)) : value;
 }
 
-function renderTasks(tasks) {
+function renderTasks(tasks, container) {
   const today = taskDay.format(new Date());
   const buckets = new Map([
     ["Échéance passée", []],
@@ -251,7 +266,6 @@ function renderTasks(tasks) {
     ["Sans échéance", []],
   ]);
 
-  tasks.sort((a, b) => (a.due || "").localeCompare(b.due || "") || a.title.localeCompare(b.title, "fr"));
   for (const task of tasks) {
     const day = dueDay(task.due);
     const period = !day ? "Sans échéance" : day < today ? "Échéance passée" : day === today ? "Aujourd’hui" : "À venir";
@@ -265,37 +279,37 @@ function renderTasks(tasks) {
     const list = document.createElement("ul");
     group.className = "task-group";
     name.textContent = period;
-    for (const task of entries) {
-      const row = document.createElement("li");
-      const title = document.createElement("span");
-      const meta = document.createElement("span");
-      title.textContent = task.title;
-      meta.className = "task-meta";
-      const date = task.due && taskDate.format(new Date(task.due));
-      meta.textContent = [task.project, task.status, date].filter(Boolean).join(" · ");
-      row.append(title, meta);
-      list.append(row);
-    }
+    for (const task of entries) list.append(makeTaskRow(task, true));
     group.append(name, list);
-    groups.append(group);
+    container.append(group);
+  }
+}
+
+function renderTaskPanels() {
+  for (const { project, form, message, refresh, list } of taskPanels) {
+    const entries = project ? taskState.entries.filter(task =>
+      task.project === selected?.title && task.status !== "Terminé") : taskState.entries;
+    const empty = project ? "Aucune tâche ouverte pour ce projet." : "Aucune tâche dans la base Notion.";
+    form.hidden = Boolean(accessKey);
+    refresh.hidden = !accessKey || taskState.loading;
+    message.textContent = taskState.message || (!accessKey ? "Saisis ton code pour accéder aux tâches." : entries.length ? "" : empty);
+    message.hidden = !message.textContent;
+    list.replaceChildren();
+    if (project) {
+      for (const task of entries) list.append(makeTaskRow(task, false));
+    } else {
+      renderTasks(entries, list);
+    }
   }
 }
 
 async function loadTasks() {
-  if (loadingTasks) return;
-  groups.replaceChildren();
-  taskMessage.hidden = false;
-  if (!accessKey) {
-    accessForm.hidden = false;
-    refreshTasks.hidden = true;
-    taskMessage.textContent = "Saisis ton code pour accéder aux tâches.";
+  if (taskState.loading || !accessKey) {
+    renderTaskPanels();
     return;
   }
-
-  loadingTasks = true;
-  accessForm.hidden = true;
-  refreshTasks.disabled = true;
-  taskMessage.textContent = "Lecture des tâches Notion…";
+  Object.assign(taskState, { loading: true, entries: [], message: "Lecture des tâches Notion…" });
+  renderTaskPanels();
   try {
     const response = await fetch("./api/tasks", {
       headers: { Authorization: "Bearer " + accessKey },
@@ -304,35 +318,33 @@ async function loadTasks() {
     if (response.status === 401) {
       accessKey = "";
       sessionStorage.removeItem("zeno-task-access");
-      accessForm.hidden = false;
-      refreshTasks.hidden = true;
-      taskMessage.textContent = "Code d’accès incorrect.";
-      accessInput.focus();
+      taskState.message = "Code d’accès incorrect.";
       return;
     }
     if (!response.ok) throw new Error();
     const { tasks } = await response.json();
     sessionStorage.setItem("zeno-task-access", accessKey);
-    taskMessage.hidden = Boolean(tasks.length);
-    taskMessage.textContent = tasks.length ? "" : "Aucune tâche dans la base Notion.";
-    renderTasks(tasks);
-    refreshTasks.hidden = false;
+    taskState.entries = tasks.sort((a, b) =>
+      (a.due || "9999").localeCompare(b.due || "9999") || a.title.localeCompare(b.title, "fr"));
+    taskState.message = "";
   } catch {
-    refreshTasks.hidden = false;
-    taskMessage.textContent = "Les tâches Notion sont indisponibles pour le moment.";
+    taskState.message = "Les tâches Notion sont indisponibles pour le moment.";
   } finally {
-    loadingTasks = false;
-    refreshTasks.disabled = false;
+    taskState.loading = false;
+    renderTaskPanels();
   }
 }
 
-accessForm.addEventListener("submit", event => {
-  event.preventDefault();
-  accessKey = accessInput.value.trim();
-  accessInput.value = "";
-  loadTasks();
-});
-refreshTasks.addEventListener("click", loadTasks);
+for (const { form, refresh } of taskPanels) {
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    accessKey = form.elements.access.value.trim();
+    form.reset();
+    taskState.message = "";
+    loadTasks();
+  });
+  refresh.addEventListener("click", loadTasks);
+}
 
 const tabs = document.querySelectorAll("[data-view]");
 for (const tab of tabs) {
@@ -342,8 +354,12 @@ for (const tab of tabs) {
     taskView.hidden = isMap;
     for (const other of tabs) other.removeAttribute("aria-current");
     tab.setAttribute("aria-current", "page");
-    if (isMap) refresh();
-    else loadTasks();
+    if (isMap) {
+      refresh();
+      if (selected) loadTasks();
+    } else {
+      loadTasks();
+    }
   });
 }
 new ResizeObserver(refresh).observe(stage);

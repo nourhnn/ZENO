@@ -48,20 +48,33 @@
           <div><h1 id="activity-name" tabindex="-1"></h1><span class="status" id="activity-status"></span></div>
           <button class="close" type="button" aria-label="Fermer la fiche">×</button>
         </div>
-        <div class="detail-sections"></div>
-        <a class="source" target="_blank" rel="noopener noreferrer" hidden>Ouvrir dans Notion <span aria-hidden="true">↗</span></a>
+        <div class="detail-sections">
+          <div class="detail-context"></div>
+          <section class="project-tasks" aria-labelledby="project-tasks-title">
+            <h2 id="project-tasks-title">Ce qui reste à faire</h2>
+            <p class="task-message" role="status" hidden></p>
+            <form class="task-access" hidden>
+              <label for="project-access-code">Code d’accès</label>
+              <input id="project-access-code" name="access" type="password" autocomplete="current-password" required>
+              <button type="submit">Ouvrir les tâches</button>
+            </form>
+            <ul class="task-list"></ul>
+            <button type="button" class="task-refresh" hidden>Actualiser</button>
+          </section>
+        </div>
+        <a class="source" target="_blank" rel="noopener noreferrer">Ouvrir dans Notion <span aria-hidden="true">↗</span></a>
       </aside>
     </section>
     <section class="task-view" aria-labelledby="task-title" hidden>
       <h1 id="task-title">À faire</h1>
-      <p id="task-message" role="status" hidden></p>
+      <p class="task-message" role="status" hidden></p>
       <form class="task-access" hidden>
         <label for="task-access-code">Code d’accès</label>
         <input id="task-access-code" name="access" type="password" autocomplete="current-password" required>
         <button type="submit">Ouvrir les tâches</button>
       </form>
       <button type="button" class="task-refresh" hidden>Actualiser</button>
-      <div class="task-groups"></div>
+      <div class="task-groups task-list"></div>
     </section>
   </main>
 </body>
