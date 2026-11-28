@@ -31,7 +31,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lilac); outline
   border: 0; border-radius: 99px; padding: 9px 19px; background: transparent;
   color: var(--muted); font-weight: 600; min-height: 44px;
 }
-.navigation span { display: none; }
+.navigation span, .nav-brain { display: none; }
 .navigation [aria-current] { background: var(--lilac); color: #15172d; }
 .map { min-height: calc(100svh - 78px); display: grid; grid-template-columns: minmax(0, 1fr); }
 .map.has-selection { grid-template-columns: minmax(0, 1fr) minmax(300px, 32%); }
@@ -127,13 +127,14 @@ h1, h2, p, ul { margin: 0; }
     border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; }
   .navigation button { width: min(45%, 170px); padding: 8px; font-size: 13px; }
   .navigation span { display: inline; margin-right: 4px; }
+  .navigation .nav-brain { display: inline-block; width: 17px; height: 17px; margin-right: 4px; vertical-align: -.23em; }
   .map, .map.has-selection { display: block; min-height: 0; }
   .stage { min-height: max(345px, calc(100svh - 133px)); }
   .map.has-selection .stage { min-height: clamp(260px, 43svh, 460px); }
   .anchors { --anchor-x: 26%; --anchor-y: min(36%, calc(var(--map-scale, 76px) * 1.52)); }
   .anchor { font-size: 11px; max-width: 40%; min-height: 44px; padding: 5px 9px; }
   .brain-fallback { width: 72%; }
-  .reset { bottom: 8px; left: 9px; }
+  .reset { inset: 12px max(12px, env(safe-area-inset-right)) auto auto; }
   .detail { bottom: 0; max-width: none; margin: 0; min-height: 230px; padding: 16px 20px 24px;
     border-radius: 22px 22px 0 0; border-right: 1px solid var(--line); }
   .detail::before { content: ""; display: block; width: 42px; height: 4px; background: #8995b4;
