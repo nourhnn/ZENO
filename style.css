@@ -47,8 +47,22 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lilac); outline
   max-height: 86%; object-fit: contain; height: auto; transform: translate(-50%, -50%);
 }
 .stage[data-renderer="webgl"] .brain-fallback { display: none; }
-.connections { z-index: 2; pointer-events: none; transition: opacity .18s ease; }
-.connections.is-moving { opacity: 0; transition-duration: 0s; }
+.connections { z-index: 2; pointer-events: none; }
+.connections.is-unavailable { display: none; }
+.connections g { transition: opacity .2s ease; }
+.connections .is-occluded { opacity: 0; }
+.stage[data-renderer="webgl"] .anchor { left: 0; top: 0; }
+.anchor.is-occluded { opacity: 0; visibility: hidden; pointer-events: none; }
+.stage[data-renderer="webgl"] .anchor {
+  transition: opacity .2s ease, visibility 0s linear;
+}
+.stage[data-renderer="webgl"] .anchor.is-occluded {
+  transition: opacity .2s ease, visibility 0s linear .2s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage[data-renderer="webgl"] .anchor, .stage[data-renderer="webgl"] .anchor.is-occluded,
+  .connections g { transition: none; }
+}
 .connections line { stroke: currentColor; stroke-width: 1; opacity: .45; }
 .connections circle { fill: currentColor; filter: drop-shadow(0 0 4px currentColor); }
 .connections .active line { opacity: .85; }

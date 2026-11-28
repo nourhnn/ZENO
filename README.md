@@ -1,6 +1,6 @@
 # ZENO
 
-Prototype web responsive de la Carte ZENO et de la vue À faire. La Carte s’ouvre sans sélection. Un clic sur une activité oriente le cerveau 3D et ouvre sa fiche. La scène peut également être tournée à la souris ou au toucher. Chaque activité est ancrée sur la surface du cerveau. Les libellés restent fixes pendant la rotation. À l’arrêt, les points visibles et les liens courts réapparaissent.
+Prototype web responsive de la Carte ZENO et de la vue À faire. La Carte s’ouvre sans sélection. Un clic sur une activité oriente le cerveau 3D et ouvre sa fiche. La scène peut également être tournée à la souris ou au toucher. Chaque activité est ancrée sur la surface du cerveau. Les libellés suivent leurs points pendant la rotation et s’estompent lorsque le cerveau les masque.
 
 ## Lancer en local
 

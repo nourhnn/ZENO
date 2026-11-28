@@ -66,20 +66,50 @@ function project([x, y, z], width, height, scale) {
   return [width / 2 + rotatedX * scale * 4.5 / depth, height / 2 - rotatedY * scale * 4.5 / depth];
 }
 
-function linkActivities(width, height, scale, moving) {
-  connections.classList.toggle("is-moving", moving || !renderer);
-  if (moving || !renderer) return;
+function linkActivities(width, height, scale) {
+  if (!renderer) {
+    connections.classList.add("is-unavailable");
+    for (const { button } of points) {
+      button.classList.remove("is-occluded");
+      button.style.removeProperty("transform");
+      button.tabIndex = 0;
+    }
+    return;
+  }
 
-  for (const { activity, button, group, line, dot } of points) {
+  const compact = width <= 720;
+  const placed = [];
+  const ordered = [...points].sort((a, b) =>
+    Number(b.activity === selected) - Number(a.activity === selected));
+  const sizes = ordered.map(({ button }) => [button.offsetWidth / 2, button.offsetHeight / 2]);
+
+  ordered.forEach(({ activity, button, group, line, dot }, index) => {
     const [x, y] = project(activity.point, width, height, scale);
     const visible = renderer.isVisible(activity.point, camera.yaw, camera.pitch);
-    group.style.display = visible ? "" : "none";
-    if (!visible) continue;
+    button.classList.toggle("is-occluded", !visible);
+    button.tabIndex = visible ? 0 : -1;
+    group.classList.toggle("is-occluded", !visible);
+    if (!visible) return;
 
-    const labelX = button.offsetLeft, labelY = button.offsetTop;
-    const sameSide = Math.sign(labelX - width / 2) === Math.sign(x - width / 2);
-    const near = Math.hypot(x - labelX, y - labelY) <= Math.max(125, scale * 1.38);
-    line.style.display = sameSide && near ? "" : "none";
+    const [halfWidth, halfHeight] = sizes[index];
+    const side = activity.position.endsWith("left") ? -1 : 1;
+    const vertical = activity.position.startsWith("top") ? -1 : 1;
+    const offset = compact ? 11 : 24;
+    const makePosition = (horizontal, row) => [
+      clamp(x + horizontal * (halfWidth + offset), halfWidth + 6, width - halfWidth - 6),
+      clamp(y + row * (halfHeight + offset), halfHeight + 6, height - halfHeight - 6),
+    ];
+    const clear = ([labelX, labelY]) => placed.every(other =>
+      Math.abs(labelX - other.x) >= halfWidth + other.w + 6 ||
+      Math.abs(labelY - other.y) >= halfHeight + other.h + 6);
+    const options = [
+      makePosition(side, vertical), makePosition(side, -vertical),
+      makePosition(-side, vertical), makePosition(-side, -vertical),
+      makePosition(0, vertical * 2), makePosition(0, -vertical * 2),
+    ];
+    const [labelX, labelY] = options.find(clear) ?? options[0];
+    placed.push({ x: labelX, y: labelY, w: halfWidth, h: halfHeight });
+    button.style.transform = `translate3d(${labelX}px, ${labelY}px, 0) translate(-50%, -50%)`;
     group.classList.toggle("active", activity === selected);
     line.setAttribute("x1", labelX);
     line.setAttribute("y1", labelY);
@@ -87,7 +117,7 @@ function linkActivities(width, height, scale, moving) {
     line.setAttribute("y2", y);
     dot.setAttribute("cx", x);
     dot.setAttribute("cy", y);
-  }
+  });
 }
 
 function draw() {
@@ -107,7 +137,7 @@ function draw() {
   }
   const moving = !motion.matches && Math.abs(yawDelta) + Math.abs(pitchDelta) > .003;
   renderer?.render(width, height, scale, camera.yaw, camera.pitch, selected?.point ?? [0,0,0], Boolean(selected));
-  linkActivities(width, height, scale, Boolean(grab) || moving);
+  linkActivities(width, height, scale);
   if (moving) refresh();
 }
 
@@ -155,7 +185,8 @@ function closeDetail() {
   detail.hidden = true;
   map.classList.remove("has-selection");
   Object.assign(target, home);
-  lastAnchor.focus({ preventScroll: true });
+  const focusTarget = lastAnchor.tabIndex === -1 ? reset : lastAnchor;
+  focusTarget.focus({ preventScroll: true });
   refresh();
 }
 document.querySelector(".close").addEventListener("click", closeDetail);
