@@ -1,20 +1,19 @@
 import { createBrain } from "./brain.js";
 
 const activities = [
-  { id: "hub", title: "Hub", status: "En cours", point: [-1.03,.69,.71], offset: [-1,-1],
+  { id: "hub", title: "Hub", status: "En cours", point: [-1.03,.69,.811], position: "top-left",
     summary: "Vue mobile du calendrier", update: "Affichage mobile corrigé", task: "Vérifier les filtres du planning", period: "Aujourd’hui" },
-  { id: "rentree", title: "Rentrée du 6 janvier", status: "À préparer", point: [.85,.77,.83], offset: [1,-1],
+  { id: "rentree", title: "Rentrée du 6 janvier", status: "À préparer", point: [.85,.77,.982], position: "top-right",
     summary: "Préparation de la rentrée des formateurs", update: "Le suivi des actions est prêt", task: "Préparer la réunion COM", period: "À venir" },
-  { id: "alten", title: "POC Alten", status: "En cours", point: [-.95,-.33,.78], offset: [-1,1],
+  { id: "alten", title: "POC Alten", status: "En cours", point: [-.95,-.33,.845], position: "bottom-left",
     summary: "Six consultants retenus", update: "Contraintes de trajet recensées", task: "Confirmer les affectations", period: "Aujourd’hui" },
-  { id: "amo", title: "AMO", status: "En cours", point: [.84,-.49,.61], offset: [1,1],
+  { id: "amo", title: "AMO", status: "En cours", point: [.84,-.49,.997], position: "bottom-right",
     summary: "Suivi des prochaines formations", update: "Programme en préparation", task: "Relire le programme", period: "À venir" },
 ];
 
 const map = document.querySelector(".map");
 const stage = document.querySelector(".stage");
 const canvas = document.querySelector("#brain");
-const leaders = document.querySelector(".leaders");
 const anchors = document.querySelector(".anchors");
 const detail = document.querySelector(".detail");
 const heading = document.querySelector("#activity-name");
@@ -23,7 +22,7 @@ const motion = matchMedia("(prefers-reduced-motion: reduce)");
 let selected = null;
 let lastAnchor = null;
 let renderer;
-try { renderer = createBrain(canvas); } catch (error) { console.warn("Rendu WebGL indisponible", error); }
+try { renderer = await createBrain(canvas); } catch (error) { console.warn("Rendu WebGL indisponible", error); }
 stage.dataset.renderer = renderer ? "webgl" : "image";
 reset.hidden = !renderer;
 const home = { yaw: -.17, pitch: -.05 };
@@ -32,34 +31,17 @@ const target = { ...home };
 let request = 0;
 let grab;
 
-function svg(name) {
-  return document.createElementNS("http://www.w3.org/2000/svg", name);
-}
 const points = activities.map(activity => {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = "anchor";
+  button.className = "anchor anchor--" + activity.position;
   button.textContent = activity.title;
   button.setAttribute("aria-controls", "activity-detail");
   button.setAttribute("aria-expanded", "false");
   button.addEventListener("click", () => select(activity, button));
   anchors.append(button);
-  const line = svg("line");
-  const point = svg("circle");
-  point.setAttribute("r", "4");
-  leaders.append(line, point);
-  return { activity, button, line, point };
+  return { activity, button };
 });
-
-function project([x, y, z], width, height, scale) {
-  const cy = Math.cos(camera.yaw), sy = Math.sin(camera.yaw);
-  const cx = Math.cos(camera.pitch), sx = Math.sin(camera.pitch);
-  const px = cy * x + sy * z;
-  const pz = -sy * x + cy * z;
-  const py = cx * y - sx * pz;
-  const depth = 4.5 - (sx * y + cx * pz);
-  return [width / 2 + px * scale * 4.5 / depth, height / 2 - py * scale * 4.5 / depth];
-}
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -75,25 +57,6 @@ function draw() {
   const compact = width <= 720;
   const scale = Math.min(width * (compact ? .196 : .164), height * .252, 170);
   renderer?.(width, height, scale, camera.yaw, camera.pitch, selected?.point ?? [0,0,0], Boolean(selected));
-  for (const { activity, button, line, point } of points) {
-    const [x, y] = project(activity.point, width, height, scale);
-    const [side, vertical] = activity.offset;
-    const half = button.offsetWidth / 2;
-    const left = side < 0;
-    const top = vertical < 0;
-    const labelX = clamp(x + side * (compact ? 49 : 94),
-      left ? half + 8 : width / 2 + half + 6,
-      left ? width / 2 - half - 6 : width - half - 8);
-    const labelY = clamp(y + vertical * (compact ? 44 : 49),
-      top ? 28 : height / 2 + 26, top ? height / 2 - 26 : height - 30);
-    button.style.left = labelX + "px";
-    button.style.top = labelY + "px";
-    line.setAttribute("x1", x); line.setAttribute("y1", y);
-    line.setAttribute("x2", labelX); line.setAttribute("y2", labelY);
-    point.setAttribute("cx", x); point.setAttribute("cy", y);
-    line.classList.toggle("active", selected === activity);
-    point.classList.toggle("active", selected === activity);
-  }
   if (Math.abs(yawDelta) + Math.abs(pitchDelta) > .001 && !motion.matches) refresh();
 }
 
