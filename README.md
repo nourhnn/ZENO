@@ -10,7 +10,7 @@ python3 -m http.server 8000
 
 Ouvrir http://localhost:8000. Aucun paquet à installer. La scène utilise WebGL, avec une image de secours si WebGL est indisponible.
 
-Les résumés et les statuts des projets de la Carte sont définis dans `app.js`. Les tâches ouvertes de chaque fiche viennent de Notion.
+Les fiches projet de la Carte affichent les tâches ouvertes de Notion et donnent accès à la vue correspondante.
 
 ## Tâches Notion
 

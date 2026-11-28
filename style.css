@@ -101,10 +101,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lilac); outline
 .detail-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
 h1, h2, p, ul { margin: 0; }
 .detail h1 { font-size: clamp(22px, 2.7vw, 38px); margin-bottom: 7px; line-height: 1.2; }
-.status, .task-project {
-  display: inline-block; border-radius: 99px; background: #c5d0e9; color: #13192e;
-  font-weight: 600; padding: 4px 10px; font-size: 12px;
-}
 .detail-sections { margin-top: 19px; }
 .detail-sections section { border-bottom: 1px solid var(--line); padding: 13px 0; }
 .detail-sections h2 { font-size: 15px; margin-bottom: 4px; }

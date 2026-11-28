@@ -1,14 +1,14 @@
 import { createBrain } from "./brain.js";
 
 const activities = [
-  { id: "hub", color: "#b9b2ff", title: "Hub", status: "En cours", point: [-1.03,.69,.811], position: "top-left",
-    summary: "Vue mobile du calendrier", update: "Affichage mobile corrigé", view: "426ffc6063bc80e1acd3000cee87fcd0" },
-  { id: "rentree", color: "#9cdaff", title: "Rentrée du 6 janvier", status: "À préparer", point: [.85,.77,.982], position: "top-right",
-    summary: "Préparation de la rentrée des formateurs", update: "Le suivi des actions est prêt", view: "426ffc6063bc802cbf00000cdd624b98" },
-  { id: "alten", color: "#e4bfff", title: "POC Alten", status: "En cours", point: [-.95,-.33,.845], position: "bottom-left",
-    summary: "Six consultants retenus", update: "Contraintes de trajet recensées", view: "426ffc6063bc80d69240000c6e775359" },
-  { id: "amo", color: "#a0e3df", title: "AMO", status: "En cours", point: [.84,-.49,.997], position: "bottom-right",
-    summary: "Suivi des prochaines formations", update: "Programme en préparation", view: "426ffc6063bc80959a08000c4b1cd712" },
+  { id: "hub", color: "#b9b2ff", title: "Hub", point: [-1.03,.69,.811], position: "top-left",
+    view: "426ffc6063bc80e1acd3000cee87fcd0" },
+  { id: "rentree", color: "#9cdaff", title: "Rentrée du 6 janvier", point: [.85,.77,.982], position: "top-right",
+    view: "426ffc6063bc802cbf00000cdd624b98" },
+  { id: "alten", color: "#e4bfff", title: "POC Alten", point: [-.95,-.33,.845], position: "bottom-left",
+    view: "426ffc6063bc80d69240000c6e775359" },
+  { id: "amo", color: "#a0e3df", title: "AMO", point: [.84,-.49,.997], position: "bottom-right",
+    view: "426ffc6063bc80959a08000c4b1cd712" },
 ];
 
 const map = document.querySelector(".map");
@@ -150,18 +150,6 @@ function select(activity, trigger) {
   lastAnchor = trigger;
   for (const point of points) point.button.setAttribute("aria-expanded", String(point.activity === activity));
   heading.textContent = activity.title;
-  document.querySelector("#activity-status").textContent = activity.status;
-  const body = document.querySelector(".detail-context");
-  body.replaceChildren();
-  for (const [title, text] of [["Où j’en suis", activity.summary], ["Ce qui a bougé", activity.update]]) {
-    const section = document.createElement("section");
-    const h2 = document.createElement("h2");
-    const p = document.createElement("p");
-    h2.textContent = title;
-    p.textContent = text;
-    section.append(h2, p);
-    body.append(section);
-  }
   const link = document.querySelector(".source");
   link.href = "https://app.notion.com/p/426ffc6063bc8042b565ff517772952f?v=" + activity.view;
   detail.hidden = false;
