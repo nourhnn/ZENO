@@ -102,10 +102,12 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lilac); outline
 h1, h2, p, ul { margin: 0; }
 .detail h1 { font-size: clamp(22px, 2.7vw, 38px); margin-bottom: 7px; line-height: 1.2; }
 .detail-sections { margin-top: 19px; }
-.detail-sections section { border-bottom: 1px solid var(--line); padding: 13px 0; }
-.detail-sections h2 { font-size: 15px; margin-bottom: 4px; }
+.detail-sections > section { border-bottom: 1px solid var(--line); padding: 13px 0; }
+.project-tasks > h2 { font-size: 15px; margin-bottom: 4px; }
 .detail-sections p { color: var(--muted); font-size: 13px; line-height: 1.55; }
-.project-tasks .task-list { margin-top: 10px; }
+.project-tasks .task-groups { gap: 10px; margin-top: 10px; }
+.project-tasks .task-group { padding: 10px; border-radius: 14px; }
+.project-tasks .task-group-title { font-size: 14px; padding-bottom: 8px; }
 .project-tasks .task-card { padding: 11px 12px; }
 .project-tasks .task-access { align-items: flex-start; flex-direction: column; }
 .project-tasks .task-refresh { font-size: 13px; margin-bottom: 0; }
@@ -144,12 +146,12 @@ h1, h2, p, ul { margin: 0; }
 .task-group[data-period="upcoming"] { --period-color: #9cdaff; }
 .task-group[data-period="undated"] { --period-color: var(--muted); }
 .task-group[data-period="done"] { --period-color: #a0e3df; }
-.task-group h2 { display: flex; align-items: center; gap: 8px; color: var(--period-color); font-size: 17px; padding: 3px 3px 12px; }
+.task-group-title { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--period-color); font-size: 17px; padding: 3px 3px 12px; }
 .task-count {
   display: grid; place-items: center; min-width: 23px; min-height: 23px; padding: 0 5px;
   border: 1px solid var(--line); border-radius: 99px; font-size: 11px; color: var(--muted);
 }
-.task-group ul, .project-tasks ul { list-style: none; padding: 0; display: grid; gap: 7px; }
+.task-group ul { list-style: none; padding: 0; display: grid; gap: 7px; }
 .task-card {
   display: grid; gap: 6px; padding: 11px 14px; overflow-wrap: anywhere;
   border: 1px solid var(--line); border-inline-start: 3px solid var(--project-color, var(--line));
@@ -163,7 +165,7 @@ h1, h2, p, ul { margin: 0; }
 .task-status[data-status="Terminé"] { background: #203d3d; color: #a0e3df; }
 .task-group[data-period="late"] .task-due { color: #ffb4ad; }
 @media (min-width: 850px) {
-  .task-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .task-view .task-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .task-group:only-child { grid-column: 1 / -1; }
 }
 @media (max-width: 720px) {

@@ -288,7 +288,7 @@ function dueDay(value) {
   return value?.includes("T") ? taskDay.format(new Date(value)) : value;
 }
 
-function renderTasks(tasks, container) {
+function renderTasks(tasks, container, project) {
   const today = taskDay.format(new Date());
   const buckets = new Map([
     ["late", { title: "En retard", entries: [] }],
@@ -311,14 +311,15 @@ function renderTasks(tasks, container) {
     const group = document.createElement("section");
     group.className = "task-group";
     group.dataset.period = period;
-    const heading = document.createElement("h2");
+    const heading = document.createElement(project ? "h3" : "h2");
+    heading.className = "task-group-title";
     const count = document.createElement("span");
     count.className = "task-count";
     heading.textContent = title;
     count.textContent = entries.length;
     heading.append(count);
     const list = document.createElement("ul");
-    for (const task of entries) list.append(makeTaskRow(task, true));
+    for (const task of entries) list.append(makeTaskRow(task, !project));
     group.append(heading, list);
     container.append(group);
   }
@@ -338,11 +339,7 @@ function renderTaskPanels() {
     message.textContent = taskState.message || (!accessKey ? "Saisis ton code pour accéder aux tâches." : entries.length ? "" : empty);
     message.hidden = !message.textContent;
     list.replaceChildren();
-    if (project) {
-      for (const task of entries) list.append(makeTaskRow(task, false));
-    } else {
-      renderTasks(entries, list);
-    }
+    renderTasks(entries, list, project);
   }
 }
 
