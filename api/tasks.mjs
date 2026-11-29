@@ -35,6 +35,7 @@ function readTask(page) {
     project: properties.Projet?.select?.name ?? "",
     status: properties.Statut?.status?.name ?? "",
     due: properties["Échéance"]?.date?.start ?? null,
+    completedAt: properties["Date de clôture"]?.date?.start ?? null,
   };
 }
 

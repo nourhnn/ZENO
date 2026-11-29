@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "zeno-app-";
-const CACHE_NAME = CACHE_PREFIX + "v7";
+const CACHE_NAME = CACHE_PREFIX + "v8";
 const shell = new URL("./index.html", self.registration.scope).href;
 const files = [
   "./index.html", "./style.css", "./app.js", "./brain.js", "./manifest.webmanifest",

@@ -272,11 +272,13 @@ function makeTaskRow(task, includeProject) {
     status.textContent = task.status;
     meta.append(status);
   }
-  if (task.due) {
+  const completed = task.status === "Terminé";
+  const dateValue = completed ? task.completedAt : task.due;
+  if (dateValue) {
     const date = document.createElement("time");
-    date.className = "task-due";
-    date.dateTime = task.due;
-    date.textContent = taskDate.format(new Date(task.due));
+    date.className = completed ? "task-completed-date" : "task-due";
+    date.dateTime = dateValue;
+    date.textContent = (completed ? "Bouclée le " : "") + taskDate.format(new Date(dateValue));
     meta.append(date);
   }
   row.append(title);
@@ -308,16 +310,19 @@ function renderTasks(tasks, container, project) {
 
   for (const [period, { title, entries }] of buckets) {
     if (!entries.length) continue;
-    const group = document.createElement("section");
+    const completed = period === "done";
+    const collapsible = project && completed;
+    const group = document.createElement(collapsible ? "details" : "section");
     group.className = "task-group";
     group.dataset.period = period;
-    const heading = document.createElement(project ? "h3" : "h2");
+    const heading = document.createElement(collapsible ? "summary" : project ? "h3" : "h2");
     heading.className = "task-group-title";
     const count = document.createElement("span");
     count.className = "task-count";
     heading.textContent = title;
     count.textContent = entries.length;
     heading.append(count);
+    if (completed) entries.sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
     const list = document.createElement("ul");
     for (const task of entries) list.append(makeTaskRow(task, !project));
     group.append(heading, list);
@@ -329,7 +334,7 @@ function renderTaskPanels() {
   taskFilters.hidden = !taskState.entries.length;
   for (const { project, form, message, refresh, list } of taskPanels) {
     const entries = project ? taskState.entries.filter(task =>
-      task.project === selected?.title && task.status !== "Terminé")
+      task.project === selected?.title)
       : taskState.entries.filter(task => !projectFilter || task.project === projectFilter);
     const empty = project || projectFilter
       ? "Aucune tâche pour ce projet."
